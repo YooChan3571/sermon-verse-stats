@@ -52,6 +52,12 @@ ol.rank{list-style:none;margin:0;padding:0}
 .refs{font-size:14px;color:var(--fg);margin:0}
 .refs span{display:inline-block;margin:0 10px 4px 0}
 .empty{color:var(--mute);padding:16px 2px}
+#blist .row{grid-template-columns:34px 1fr 132px}
+.ct2{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:right}
+.bn{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.bn.on{color:var(--fg);font-weight:700}
+.bn small{font-size:12px;margin-left:2px;font-weight:400}
+.bcol{display:grid;grid-template-columns:34px 1fr 132px;gap:10px;font-size:12px;color:var(--mute);padding:0 2px 2px;border-top:0!important}
 .row.zero{cursor:default;opacity:.55}
 .zhead{padding:12px 2px 4px;color:var(--mute);font-size:13px;font-weight:700}
 .seg.sm button{height:32px;padding:0 10px;font-size:14px}
@@ -77,7 +83,7 @@ mark{background:transparent;color:var(--acc);font-weight:700}
 </div>
 <div class="grid">
   <section id="vsec"><h2>많이 나온 구절</h2><p class="hint">언급된 예배 수 기준입니다. 구절을 누르면 본문과 예배 목록이 열립니다.</p><ol class="rank" id="vlist"></ol></section>
-  <section id="bsec"><div class="bhead"><h2>많이 나온 책</h2><div class="seg sm" id="bsort" role="group" aria-label="책 순위 기준"><button data-k="s" aria-pressed="true">예배 수</button><button data-k="n" aria-pressed="false">절 수</button></div></div><p class="hint" id="bhint"></p><ol class="rank" id="blist"></ol></section>
+  <section id="bsec"><div class="bhead"><h2>많이 나온 책</h2><div class="seg sm" id="bsort" role="group" aria-label="책 순위 기준"><button data-k="s" aria-pressed="true">예배 수 순</button><button data-k="n" aria-pressed="false">절 수 순</button></div></div><p class="hint" id="bhint"></p><ol class="rank" id="blist"></ol></section>
 </div>
 <p class="foot" id="foot"></p>
 </div>
@@ -116,16 +122,15 @@ function renderV(list){const a=sortV(list.slice());const max=a.length?a[0].s.len
 function renderB(list){const m={};list.forEach(({x,s})=>{const o=(m[x.b]=m[x.b]||{n:0,sv:new Set()});o.n+=s.length;s.forEach(i=>o.sv.add(i))});
   const val=o=>st.bs==='s'?o.sv.size:o.n;
   const a=Object.entries(m).sort((p,q)=>val(q[1])-val(p[1])||BT[p[0]].i-BT[q[0]].i);const max=a.length?val(a[0][1]):1;
-  $('#bhint').textContent=st.bs==='s'?'그 책의 구절이 나온 예배 수입니다. 옆의 작은 숫자는 언급된 절 수입니다.':'그 책에서 언급된 절 수입니다. 옆의 작은 숫자는 예배 수입니다.';
+  $('#bhint').textContent='예배 수는 그 책이 나온 예배 횟수, 절 수는 언급된 절을 모두 더한 값입니다(5:23~26은 4절). 막대와 순위는 '+(st.bs==='s'?'예배 수':'절 수')+' 기준입니다.';
   const zero=(st.q||st.book)?[]:D.allBooks.filter(([b,t])=>!m[b]&&(!st.t||t===st.t)).map(([b])=>b);
   if(!a.length&&!zero.length){$('#blist').innerHTML='<li class="empty">조건에 맞는 책이 없습니다.</li>';return}
   let rank=0,prev=-1;
   const tg=b=>`<span class="tag ${BT[b].t}">${BT[b].t==='OT'?'구약':BT[b].t==='NT'?'신약':'외경'}</span>`;
-  $('#blist').innerHTML=a.map(([b,o],idx)=>{const v=val(o);if(v!==prev){rank=idx+1;prev=v}
-    const main=st.bs==='s'?`${fmt(o.sv.size)}<small>회</small>`:`${fmt(o.n)}<small>절</small>`;
-    const sub=st.bs==='s'?`${fmt(o.n)}절`:`예배 ${fmt(o.sv.size)}회`;
-    return `<li><button class="row" data-b="${esc(b)}" aria-pressed="${st.book===b}"><span class="no">${rank}</span><span class="nm"><span class="t">${esc(b)}${tg(b)}<small style="color:var(--mute);font-weight:400;margin-left:8px">${sub}</small></span><span class="track"><i style="width:${(v/max*100).toFixed(1)}%"></i></span></span><span class="ct">${main}</span></button></li>`}).join('')+
-    (zero.length?`<li class="zhead">언급되지 않은 책 ${zero.length}권</li>`+zero.map(b=>`<li><div class="row zero"><span class="no">-</span><span class="nm"><span class="t">${esc(b)}${tg(b)}</span><span class="track"></span></span><span class="ct">0<small>회</small></span></div></li>`).join(''):'')}
+  $('#blist').innerHTML=`<li class="bcol"><span class="no">순위</span><span>책</span><span class="ct2"><span>예배 수</span><span>절 수</span></span></li>`+a.map(([b,o],idx)=>{const v=val(o);if(v!==prev){rank=idx+1;prev=v}
+    const c1=`<span class="bn${st.bs==='s'?' on':''}">${fmt(o.sv.size)}<small>회</small></span>`,c2=`<span class="bn${st.bs==='n'?' on':''}">${fmt(o.n)}<small>절</small></span>`;
+    return `<li><button class="row" data-b="${esc(b)}" aria-pressed="${st.book===b}"><span class="no">${rank}</span><span class="nm"><span class="t">${esc(b)}${tg(b)}</span><span class="track"><i style="width:${(v/max*100).toFixed(1)}%"></i></span></span><span class="ct2">${c1}${c2}</span></button></li>`}).join('')+
+    (zero.length?`<li class="zhead">언급되지 않은 책 ${zero.length}권</li>`+zero.map(b=>`<li><div class="row zero"><span class="no">-</span><span class="nm"><span class="t">${esc(b)}${tg(b)}</span><span class="track"></span></span><span class="ct2"><span class="bn">0<small>회</small></span><span class="bn">0<small>절</small></span></span></div></li>`).join(''):'')}
 function render(){const list=counted();renderKpi(list);renderV(list);renderB(list);
   $('#bookchip').innerHTML=st.book?`<span class="chip">${esc(st.book)}<button id="clearbook" aria-label="책 선택 해제">×</button></span>`:'';
   document.querySelectorAll('#testament button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.t));document.querySelectorAll('#bsort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.bs))}
